@@ -1,0 +1,60 @@
+# Common GitHub Actions to Mirror to Enterprise Server
+# Format: owner/repo-name
+
+# Core GitHub Actions (most commonly used)
+actions/checkout
+actions/setup-node
+actions/setup-python
+actions/setup-java
+actions/setup-go
+actions/cache
+actions/upload-artifact
+actions/download-artifact
+
+# PR and Issue Management
+amannn/action-semantic-pull-request
+actions/labeler
+actions/stale
+peter-evans/create-pull-request
+
+# Docker
+docker/build-push-action
+docker/login-action
+docker/setup-buildx-action
+docker/metadata-action
+
+# Cloud Providers
+aws-actions/configure-aws-credentials
+aws-actions/amazon-ecr-login
+azure/login
+google-github-actions/auth
+google-github-actions/setup-gcloud
+
+# Security Scanning
+github/codeql-action
+aquasecurity/trivy-action
+snyk/actions
+
+# Code Quality
+codecov/codecov-action
+sonarsource/sonarcloud-github-action
+github/super-linter
+
+# Kubernetes
+azure/k8s-deploy
+azure/setup-kubectl
+helm/chart-releaser-action
+
+# Release Management
+actions/create-release
+softprops/action-gh-release
+cycjimmy/semantic-release-action
+
+# Notifications
+slackapi/slack-github-action
+8398a7/action-slack
+
+# Testing
+cypress-io/github-action
+microsoft/playwright-github-action
+

@@ -1,0 +1,95 @@
+# GitHub Action Workflow to automatically sync an action from github.com to GHES
+# Place this in .github/workflows/ directory in your mirrored action repository
+
+name: Sync Action from GitHub.com
+
+on:
+  # Run daily to check for updates
+  schedule:
+    - cron: '0 0 * * *'
+  
+  # Allow manual trigger
+  workflow_dispatch:
+    inputs:
+      source_repo:
+        description: 'Source repository (e.g., amannn/action-semantic-pull-request)'
+        required: true
+        default: 'amannn/action-semantic-pull-request'
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout current repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.SYNC_TOKEN }}
+      
+      - name: Configure Git
+        run: |
+          git config user.name "GitHub Actions Bot"
+          git config user.email "actions@github.com"
+      
+      - name: Add upstream remote
+        run: |
+          SOURCE_REPO="${{ github.event.inputs.source_repo || 'amannn/action-semantic-pull-request' }}"
+          git remote add upstream "https://github.com/${SOURCE_REPO}.git" || true
+      
+      - name: Fetch upstream changes
+        run: |
+          git fetch upstream --tags
+          git fetch upstream --all
+      
+      - name: Check for updates
+        id: check_updates
+        run: |
+          # Get latest upstream commit
+          UPSTREAM_COMMIT=$(git rev-parse upstream/main 2>/dev/null || git rev-parse upstream/master)
+          LOCAL_COMMIT=$(git rev-parse HEAD)
+          
+          if [ "$UPSTREAM_COMMIT" != "$LOCAL_COMMIT" ]; then
+            echo "updates_available=true" >> $GITHUB_OUTPUT
+            echo "New updates available"
+          else
+            echo "updates_available=false" >> $GITHUB_OUTPUT
+            echo "Already up to date"
+          fi
+      
+      - name: Merge upstream changes
+        if: steps.check_updates.outputs.updates_available == 'true'
+        run: |
+          # Get default branch name
+          DEFAULT_BRANCH=$(git remote show upstream | grep 'HEAD branch' | cut -d' ' -f5)
+          
+          # Merge upstream changes
+          git merge "upstream/${DEFAULT_BRANCH}" --no-edit
+      
+      - name: Sync tags
+        if: steps.check_updates.outputs.updates_available == 'true'
+        run: |
+          # Push all tags
+          git push origin --tags
+      
+      - name: Push changes
+        if: steps.check_updates.outputs.updates_available == 'true'
+        run: |
+          git push origin HEAD
+      
+      - name: Create sync report
+        if: steps.check_updates.outputs.updates_available == 'true'
+        run: |
+          echo "## Sync Report" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "✓ Successfully synced from upstream" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Latest commits:" >> $GITHUB_STEP_SUMMARY
+          git log --oneline -5 >> $GITHUB_STEP_SUMMARY
+      
+      - name: No updates
+        if: steps.check_updates.outputs.updates_available == 'false'
+        run: |
+          echo "## Sync Report" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "✓ Already up to date with upstream" >> $GITHUB_STEP_SUMMARY
+
